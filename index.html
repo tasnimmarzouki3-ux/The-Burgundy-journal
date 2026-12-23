@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Burgundy Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--wine:#5b1426;--ivory:#f8f3e9;--beige:#e9ddcb;--rose:#b9828a;--gold:#b59a62;--ink:#2e1d18}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:16px/1.55 Karla,sans-serif}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;margin:0 0 .5rem;line-height:1.15}h1{font-size:2.4rem}
+nav{background:var(--wine);padding:.7rem;display:flex;gap:.3rem;overflow-x:auto;border-bottom:3px double var(--gold)}
+nav a{color:var(--ivory);text-decoration:none;padding:.4rem .7rem;white-space:nowrap}nav a[aria-current]{border-bottom:1px solid var(--gold)}
+main{max-width:720px;margin:auto;padding:1.5rem 1.1rem 4rem}
+section{border-top:1px solid var(--gold);padding:1.2rem 0}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--rose);border-radius:3px;padding:.5rem;background:#fffdf8;max-width:100%}
+button{cursor:pointer;background:var(--beige)}textarea,.wide{width:100%}
+.row{display:flex;gap:.5rem;align-items:center;margin:.4rem 0;flex-wrap:wrap}.row .grow{flex:1;min-width:0}
+.done{text-decoration:line-through;opacity:.6}label{display:block;margin:.5rem 0}small{opacity:.75}
+@media(min-width:900px){body{display:flex}nav{flex-direction:column;width:220px;min-height:100vh;border:0;border-right:3px double var(--gold)}main{flex:1}}
+</style></head><body>
+<nav id="nav"></nav><main id="main"></main>
+<script>
+const KEY='burgundy-journal',NAMES={priorities:'Three priorities',today:'Today',water:'Water',reflect:'Reflection'};
+const PAGES=['Home','My Schedule','Wellness Studio','Cycle Studio','Spiritual Corner','Vision Board','Cinema Room','Library','Finances','Important Dates','My Memories','Settings'];
+const fresh=()=>({name:'',wake:14,goal:2000,order:Object.keys(NAMES),hidden:[],days:{}});
+let S=fresh();try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save: browser storage is full or blocked.')}}
+// Her day starts at her waking hour, not at midnight
+const dayDate=()=>new Date(Date.now()-S.wake*36e5);
+function day(){const d=dayDate(),k=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
+return S.days[k]??={p:[{},{},{}],status:'Free day',plan:'',water:0,r:['','','']}}
+const dog=`<svg width="64" height="56" viewBox="0 0 64 56" role="img" aria-label="Pekingese"><g fill="#d8bd8b"><ellipse cx="12" cy="30" rx="10" ry="18"/><ellipse cx="52" cy="30" rx="10" ry="18"/><circle cx="32" cy="28" r="22"/></g><ellipse cx="32" cy="36" rx="13" ry="10" fill="#4a2c22"/><g fill="#2e1d18"><circle cx="23" cy="25" r="3.5"/><circle cx="41" cy="25" r="3.5"/><ellipse cx="32" cy="32" rx="5" ry="3"/></g><path d="M29 41q3 6 6 0z" fill="#b9828a"/></svg>`;
+const widgets={
+priorities:d=>d.p.map((p,i)=>`<div class="row"><input type="checkbox" aria-label="Done" data-k="p.${i}.done" ${p.done?'checked':''}><input class="grow ${p.done?'done':''}" data-k="p.${i}.text" value="${esc(p.text)}" placeholder="Priority ${i+1}"></div><input class="wide" data-k="p.${i}.note" value="${esc(p.note)}" placeholder="Note (optional)">`).join(''),
+today:d=>`<label>Work status <select data-k="status">${['Night shift','Post-shift recovery','Free day'].map(o=>`<option ${o===d.status?'selected':''}>${o}</option>`).join('')}</select></label><textarea data-k="plan" placeholder="Shift times, sleep, appointments, reminders">${esc(d.plan)}</textarea>`,
+water:d=>`<p>${d.water} of ${S.goal} ml</p><progress class="wide" max="${S.goal}" value="${d.water}"></progress><div class="row"><button data-w="250">Add 250 ml</button><button data-w="500">Add 500 ml</button><button data-w="-250">Remove 250 ml</button></div>`,
+reflect:d=>['How am I feeling?','What do I need today?','One thing I am grateful for'].map((q,i)=>`<label>${q}<textarea data-k="r.${i}">${esc(d.r[i])}</textarea></label>`).join('')};
+function home(){const d=day(),msg={'Night shift':'Pace yourself tonight. Small sips, small steps.','Post-shift recovery':'Rest counts. Nothing strenuous is expected today.','Free day':'This time is yours. Choose what feels good.'}[d.status];
+return `${dog}<h1>Hello${S.name?', '+esc(S.name):''}</h1><p>${dayDate().toLocaleDateString('en',{weekday:'long',day:'numeric',month:'long'})}<br>${d.status}. ${msg}</p>${S.name?'':'<p><a href="#Settings">Set your name and waking time</a></p>'}`+
+S.order.filter(w=>!S.hidden.includes(w)).map(w=>`<section><h2>${NAMES[w]}</h2>${widgets[w](d)}</section>`).join('')}
+function settings(){return `<h1>Settings</h1><label>Name <input data-s="name" value="${esc(S.name)}"></label><label>Usual waking hour (0–23); a new day starts then <input type="number" min="0" max="23" data-s="wake" value="${S.wake}"></label><label>Water goal (ml) <input type="number" min="250" step="250" data-s="goal" value="${S.goal}"></label>
+<section><h2>Home sections</h2>${S.order.map(w=>`<div class="row"><span class="grow">${NAMES[w]}</span><button data-up="${w}">Move up</button><button data-hide="${w}">${S.hidden.includes(w)?'Show':'Hide'}</button></div>`).join('')}</section>
+<section><h2>Your data</h2><p><small>Saved in this browser only. It does not sync between devices, so export a backup now and then.</small></p><div class="row"><button id="exp">Export backup</button><button id="rst">Erase everything</button></div><label>Restore a backup <input type="file" id="imp" accept=".json"></label></section>`}
+const page=()=>decodeURIComponent(location.hash.slice(1))||'Home';
+function render(){const p=page();$('#nav').innerHTML=PAGES.map(n=>`<a href="#${n}" ${n===p?'aria-current="page"':''}>${n}</a>`).join('');
+$('#main').innerHTML=p==='Home'?home():p==='Settings'?settings():`${dog}<h1>${esc(p)}</h1><p>This room is not built yet. It arrives in a later phase.</p>`}
+addEventListener('hashchange',render);
+document.addEventListener('change',e=>{const t=e.target,{k,s}=t.dataset;
+if(t.id==='imp'){t.files[0]?.text().then(x=>{try{const o=JSON.parse(x);if(!o.days||!Array.isArray(o.order))throw 0;if(!confirm('Replace your current journal with this backup?'))return;S={...fresh(),...o};save();render();alert('Backup restored.')}catch(e){alert('That file is not a journal backup.')}});return}
+if(s){S[s]=t.type==='number'?Math.min(+t.max||1e5,Math.max(+t.min,+t.value||0)):t.value}
+else if(k){const path=k.split('.'),last=path.pop();path.reduce((o,x)=>o[x],day())[last]=t.type==='checkbox'?t.checked:t.value}else return;
+save();if(t.type==='checkbox'||k==='status')render()});
+document.addEventListener('click',e=>{const t=e.target,{w,up,hide}=t.dataset;
+if(w){const d=day();d.water=Math.max(0,d.water+ +w)}
+else if(up){const i=S.order.indexOf(up);if(i)[S.order[i-1],S.order[i]]=[up,S.order[i-1]]}
+else if(hide){S.hidden=S.hidden.includes(hide)?S.hidden.filter(x=>x!==hide):[...S.hidden,hide]}
+else if(t.id==='rst'){if(!confirm('Erase the whole journal on this device?'))return;S=fresh()}
+else if(t.id==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='burgundy-journal-backup.json';a.click();return}
+else return;save();render()});
+render();
+</script></body></html>
